@@ -1,36 +1,32 @@
-import { app, BrowserWindow, ipcMain } from "electron";
+// --- main.ts (повністю оновлений) ---
+import { app, BrowserWindow, ipcMain, dialog } from "electron";
 import * as path from "path";
+
 import { Database } from "../core/database";
 import { Field } from "../core/field";
-import { FieldType } from "../core/fieldType";
+import { fieldTypeFromString } from "../core/fieldType";
 import { SimpleFilterExpression } from "../core/filters/SimpleFilterExpression";
 import { RecordData } from "../core/types";
 import { DatabaseStorage } from "../core/storage/DatabaseStorage";
-import { dialog } from "electron";
-
+import { Logger } from "../core/logger";
 
 let mainWindow: BrowserWindow | null = null;
-const db = new Database("LocalDB");
+let db = new Database("LocalDB");
 
 function createWindow() {
     mainWindow = new BrowserWindow({
-        width: 1000,
-        height: 700,
+        width: 1100,
+        height: 750,
         webPreferences: {
             preload: path.join(__dirname, "preload.js"),
         },
     });
 
     mainWindow.loadFile(path.join(__dirname, "../renderer/index.html"));
-
-    mainWindow.on("closed", () => {
-        mainWindow = null;
-    });
 }
 
 app.whenReady().then(() => {
     createWindow();
-
     app.on("activate", () => {
         if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
@@ -40,88 +36,116 @@ app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
 });
 
-/** IPC handlers — API між GUI та core */
+ipcMain.handle("create-table", (event, args: { name: string; fields: any[] }) => {
+    try {
+        const { name, fields } = args;
 
-// створити таблицю
-ipcMain.handle("create-table", (_event, args: { name: string; fields: { name: string; type: FieldType; isRequired: boolean }[] }) => {
-    const fields = args.fields.map(f => new Field(f.name, f.type, f.isRequired));
-    const table = db.createTable(args.name, fields);
-    return { name: table.name, fields: table.fields.map(f => ({ name: f.name, type: f.type, isRequired: f.isRequired })) };
+        if (!name.trim()) throw new Error("Назва таблиці обов'язкова.");
+        if (!fields || fields.length === 0) throw new Error("Має бути хоча б одне поле.");
+
+        for (const f of fields) {
+            if (!f.name || !f.name.trim()) throw new Error("Поле має мати назву.");
+            if (!f.type) throw new Error("Поле має мати тип.");
+            if (f.type === "enum" && (!f.enumValues || f.enumValues.length === 0))
+                throw new Error("Enum-поле повинно мати хоча б одне значення.");
+        }
+
+        const realFields = fields.map(f => new Field(
+            f.name,
+            fieldTypeFromString(f.type),
+            f.isRequired,
+            f.maxLength,
+            f.enumValues
+        ));
+
+        db.createTable(name, realFields);
+        Logger.info(`Створено таблицю '${name}'`);
+        return { success: true };
+    } catch (err) {
+        dialog.showErrorBox("Помилка створення", String(err));
+        return { success: false, error: String(err) };
+    }
 });
 
-// список таблиць
-ipcMain.handle("list-tables", () => {
-    return db.listTables();
+ipcMain.handle("list-tables", () => db.listTables());
+
+ipcMain.handle("get-table-schema", (_event, tableName: string) => {
+    const table = db.getTable(tableName);
+    return table.fields.map(f => ({
+        name: f.name,
+        type: f.type,
+        isRequired: f.isRequired,
+        maxLength: f.maxLength,
+        enumValues: f.enumValues,
+    }));
 });
 
-// отримати записи таблиці
 ipcMain.handle("get-records", (_event, tableName: string) => {
     const table = db.getTable(tableName);
     return table.records.map(r => ({
         id: r.id,
-        data: Object.fromEntries(Array.from(r.cells.entries()).map(([k, cell]) => [k, cell.value])),
+        data: Object.fromEntries(
+            [...r.cells.entries()].map(([k, cell]) => [k, cell.value])
+        )
     }));
 });
 
-// додати запис
 ipcMain.handle("add-record", (_event, args: { tableName: string; data: RecordData }) => {
     const table = db.getTable(args.tableName);
     const rec = table.addRecord(args.data);
     return { id: rec.id };
 });
 
-// відсортувати
-ipcMain.handle("sort-table", (_event, args: { tableName: string; fieldName: string; asc: boolean }) => {
+ipcMain.handle("sort-table", (_event, args) => {
     const table = db.getTable(args.tableName);
     table.sortByField(args.fieldName, args.asc);
     return true;
 });
 
-// фільтрація (індивідуальна операція)
-ipcMain.handle("filter-table", (_event, args: { tableName: string; fieldName: string; operator: string; value: unknown }) => {
+ipcMain.handle("filter-table", (_event, args) => {
     const table = db.getTable(args.tableName);
     const expr = new SimpleFilterExpression(args.fieldName, args.operator, args.value);
     const filtered = table.filterByExpression(expr);
+
     return filtered.map(r => ({
         id: r.id,
-        data: Object.fromEntries(Array.from(r.cells.entries()).map(([k, cell]) => [k, cell.value])),
+        data: Object.fromEntries(
+            [...r.cells.entries()].map(([k, cell]) => [k, cell.value])
+        )
     }));
 });
 
 ipcMain.handle("save-database", async () => {
     const result = await dialog.showSaveDialog({
-        title: "Зберегти базу даних",
-        filters: [{ name: "JSON Files", extensions: ["json"] }],
+        title: "Зберегти БД",
+        filters: [{ name: "JSON", extensions: ["json"] }]
     });
 
-    if (result.canceled || !result.filePath) {
-        return { success: false };
-    }
-
+    if (result.canceled || !result.filePath) return { success: false };
     DatabaseStorage.save(db, result.filePath);
-
     return { success: true, file: result.filePath };
 });
 
-
 ipcMain.handle("load-database", async () => {
     const result = await dialog.showOpenDialog({
-        title: "Відкрити базу даних",
-        filters: [{ name: "JSON Files", extensions: ["json"] }],
+        title: "Відкрити БД",
+        filters: [{ name: "JSON", extensions: ["json"] }],
         properties: ["openFile"]
     });
 
-    if (result.canceled || result.filePaths.length === 0) {
+    if (result.canceled) return { success: false };
+
+    try {
+        const file = result.filePaths[0];
+        db = DatabaseStorage.load(file);
+
+        return {
+            success: true,
+            file,
+            tables: db.listTables()
+        };
+    } catch (err) {
+        dialog.showErrorBox("Помилка читання", "Файл не є валідною БД");
         return { success: false };
     }
-
-    const filePath = result.filePaths[0];
-    const loaded = DatabaseStorage.load(filePath);
-
-    db.tables = loaded.tables;
-    db.name = loaded.name;
-
-    return { success: true, file: filePath, database: loaded.serialize() };
 });
-
-

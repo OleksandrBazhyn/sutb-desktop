@@ -1,12 +1,9 @@
 import fs from "fs";
-import path from "path";
 import { Database } from "../database";
-import { Table } from "../table";
 import { Field } from "../field";
 import { FieldType } from "../fieldType";
 import { Record } from "../record";
 import { Cell } from "../cell";
-import { Data } from "electron";
 
 export class DatabaseStorage {
     static save(database: Database, filePath: string): void {
@@ -29,7 +26,9 @@ export class DatabaseStorage {
                     }))
                 }))
             }))
-        }
+        };
+
+        fs.writeFileSync(filePath, JSON.stringify(data, null, 2), "utf8");
     }
 
     static load(filePath: string): Database {
@@ -38,7 +37,7 @@ export class DatabaseStorage {
 
         const db = new Database(data.name);
 
-        for (const tableData of data.tables) {
+        for (const tableData of data.tables as any[]) {
             const fields = tableData.fields.map((f: any) => new Field(
                 f.name,
                 f.type as FieldType,
@@ -53,8 +52,10 @@ export class DatabaseStorage {
                 const cellsMap = new Map<string, Cell>();
 
                 for (const c of rec.cells) {
-                    const field = table.fields.find(f => f.name == c.field);
-                    if (!field) throw new Error(`Field ${c.field} not found in table ${table.name}`);
+                    const field = table.fields.find(f => f.name === c.field);
+                    if (!field) {
+                        throw new Error(`Field ${c.field} not found in table ${table.name}`);
+                    }
                     cellsMap.set(c.field, new Cell(field, c.value));
                 }
 
@@ -62,6 +63,7 @@ export class DatabaseStorage {
                 table.records.push(record);
             }
         }
+
         return db;
     }
 }

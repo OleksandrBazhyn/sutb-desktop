@@ -4,22 +4,65 @@
   <meta charset="UTF-8" />
   <title>СУТБ – Desktop</title>
   <style>
-    body { font-family: sans-serif; display: flex; height: 100vh; margin: 0; }
-    #sidebar { width: 250px; border-right: 1px solid #ccc; padding: 10px; box-sizing: border-box; }
-    #content { flex: 1; padding: 10px; box-sizing: border-box; }
-    .table-item { cursor: pointer; padding: 4px; border-radius: 4px; }
-    .table-item:hover { background-color: #eee; }
-    table { border-collapse: collapse; width: 100%; margin-top: 10px; }
-    th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; }
-    .form-group { margin-bottom: 6px; }
+    body { 
+      font-family: sans-serif; 
+      display: flex; 
+      height: 100vh; 
+      margin: 0; 
+      -webkit-app-region: no-drag !important; 
+    }
+    #sidebar { 
+      width: 260px; 
+      border-right: 1px solid #ccc; 
+      padding: 10px; 
+      box-sizing: border-box; 
+    }
+    #content { 
+      flex: 1; 
+      padding: 10px; 
+      box-sizing: border-box; 
+    }
+    .table-item { 
+      cursor: pointer; 
+      padding: 4px; 
+      border-radius: 4px; 
+      margin-bottom: 2px;
+    }
+    .table-item:hover { 
+      background-color: #eee; 
+    }
+    table { 
+      border-collapse: collapse; 
+      width: 100%; 
+      margin-top: 10px; 
+    }
+    th, td { 
+      border: 1px solid #ccc; 
+      padding: 4px 6px; 
+      text-align: left; 
+    }
+    .form-group { 
+      margin-bottom: 6px; 
+    }
+    .field-row {
+      position: relative;
+      z-index: 2;
+      margin-bottom: 4px;
+    }
+    input, select {
+      pointer-events: auto !important;
+    }
+    button {
+      margin-top: 4px;
+    }
   </style>
 </head>
 <body>
   <div id="sidebar">
     <button id="saveDbBtn">💾 Зберегти базу</button>
-  <button id="loadDbBtn">📂 Відкрити базу</button>
+    <button id="loadDbBtn">📂 Відкрити базу</button>
 
-  <hr/>
+    <hr/>
     <h3>Таблиці</h3>
     <div id="tables"></div>
 
@@ -27,30 +70,19 @@
     <div class="form-group">
       <input id="newTableName" placeholder="Назва таблиці" />
     </div>
-    <!-- Для простоти: фіксований набір полів -->
-    <p>Поля (демо): id (integer), name (string), email (email)</p>
-    <button id="createTableBtn">Створити</button>
+
+    <div id="fieldsContainer"></div>
+    <button id="addFieldBtn">Додати поле</button>
+    <button id="createDynamicTableBtn">Створити таблицю</button>
   </div>
 
   <div id="content">
     <h3 id="currentTableTitle">Таблиця не вибрана</h3>
 
-    <div id="recordForm" style="display:none;">
-      <h4>Додати запис</h4>
-      <div class="form-group">
-        <input id="field_id" placeholder="id (integer)" />
-      </div>
-      <div class="form-group">
-        <input id="field_name" placeholder="name (string)" />
-      </div>
-      <div class="form-group">
-        <input id="field_email" placeholder="email" />
-      </div>
-      <button id="addRecordBtn">Додати</button>
-    </div>
+    <div id="recordForm" style="display:none;"></div>
 
     <div id="filterSection" style="display:none; margin-top:10px;">
-      <h4>Фільтрація (індив. операція)</h4>
+      <h4>Фільтрація (індивідуальна операція)</h4>
       <input id="filterFieldName" placeholder="Поле (наприклад, name)" />
       <input id="filterOperator" placeholder="Оператор (=, >, <, LIKE)" />
       <input id="filterValue" placeholder="Значення" />
@@ -70,7 +102,6 @@
 
     <div id="records"></div>
   </div>
-
 
   <script src="renderer.js"></script>
 </body>
