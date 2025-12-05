@@ -1,6 +1,6 @@
-import { Table } from "../table";
-import { Field } from "../field";
-import { FieldType } from "../fieldType";
+import { Table } from "../src/core/table";
+import { Field } from "../src/core/field";
+import { FieldType } from "../src/core/fieldType";
 
 test("Table validates record and throws on invalid data", () => {
   const table = new Table("users", [

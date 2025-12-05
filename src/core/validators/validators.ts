@@ -1,6 +1,6 @@
-import { FieldType } from "../fieldType.js";
-import { Field } from "../field.js";
-import { IValidator, ValidationResult } from "./IValidator.js";
+import { FieldType } from "../fieldType";
+import { Field } from "../field";
+import { IValidator, ValidationResult } from "./IValidator";
 
 export class IntegerValidator implements IValidator {
     validate(value: unknown, field: Field): ValidationResult {

@@ -89,9 +89,9 @@ ipcMain.handle("filter-table", (_event, args: { tableName: string; fieldName: st
 });
 
 ipcMain.handle("save-database", async () => {
-    const result: Electron.SaveDialogReturnValue = await dialog.showSaveDialog({
+    const result = await dialog.showSaveDialog({
         title: "Зберегти базу даних",
-        filters: [{ name: "JSON Files", extensions: ["json"] }]
+        filters: [{ name: "JSON Files", extensions: ["json"] }],
     });
 
     if (result.canceled || !result.filePath) {
@@ -103,8 +103,9 @@ ipcMain.handle("save-database", async () => {
     return { success: true, file: result.filePath };
 });
 
+
 ipcMain.handle("load-database", async () => {
-    const result: Electron.OpenDialogReturnValue = await dialog.showOpenDialog({
+    const result = await dialog.showOpenDialog({
         title: "Відкрити базу даних",
         filters: [{ name: "JSON Files", extensions: ["json"] }],
         properties: ["openFile"]
@@ -115,12 +116,12 @@ ipcMain.handle("load-database", async () => {
     }
 
     const filePath = result.filePaths[0];
-
     const loaded = DatabaseStorage.load(filePath);
 
     db.tables = loaded.tables;
     db.name = loaded.name;
 
-    return { success: true, database: loaded.serialize(), file: filePath };
+    return { success: true, file: filePath, database: loaded.serialize() };
 });
+
 

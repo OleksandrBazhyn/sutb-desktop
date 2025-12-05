@@ -1,12 +1,13 @@
 {
   "name": "sutb-desktop",
   "version": "1.0.0",
-  "main": "dist/electron/main.js",
+  "main": "dist/src/electron/main.js",
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && npm run copy-static",
+    "copy-static": "copyfiles src/renderer/**/* dist",
     "lint": "eslint \"src/**/*.{ts,js}\"",
     "test": "jest",
-    "start": "npm run build && electron dist/electron/main.js"
+    "start": "npm run build && electron dist/src/electron/main.js"
   },
   "keywords": [],
   "author": "",
@@ -14,11 +15,11 @@
   "type": "commonjs",
   "description": "",
   "devDependencies": {
-    "@types/electron": "^1.4.38",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.10.1",
     "@typescript-eslint/eslint-plugin": "^8.48.1",
     "@typescript-eslint/parser": "^8.48.1",
+    "copyfiles": "^2.4.1",
     "electron": "^28.3.3",
     "eslint": "^9.39.1",
     "jest": "^30.2.0",

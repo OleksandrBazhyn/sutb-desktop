@@ -3,11 +3,12 @@
     "target": "ES2020",
     "module": "commonjs",
     "outDir": "dist",
-    "strict": true,
     "esModuleInterop": true,
-    "moduleResolution": "node",
+    "strict": true,
     "skipLibCheck": true,
-    "types": ["electron", "node"]
+    "moduleResolution": "node",
+    "types": ["node", "jest", "electron"]
   },
-  "include": ["src/**/*", "tests/**/*"]
+  "include": ["src/**/*", "tests/**/*"],
+  "exclude": ["node_modules"]
 }
