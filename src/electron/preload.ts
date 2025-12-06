@@ -1,45 +1,68 @@
-// --- preload.ts (виправлений) ---
-import { contextBridge, ipcRenderer } from "electron";
+// src/electron/preload.ts
+import { contextBridge } from "electron";
 import { RecordData } from "../core/types";
 
 type CreateField = {
-    name: string;
-    type: string;
-    isRequired: boolean;
-    maxLength?: number;
-    enumValues?: string[];
+  name: string;
+  type: string;
+  isRequired: boolean;
+  maxLength?: number;
+  enumValues?: string[];
 };
 
+const BASE_URL = "http://localhost:3000";
+
+async function jsonFetch(url: string, options?: RequestInit) {
+  const res = await fetch(url, options);
+  const data = await res.json();
+
+  if (!res.ok) {
+    throw new Error(data?.error ?? `HTTP error ${res.status}`);
+  }
+  return data;
+}
+
 contextBridge.exposeInMainWorld("api", {
-    createTable: (name: string, fields: CreateField[]) =>
-        ipcRenderer.invoke("create-table", { name, fields }),
+  createTable: (name: string, fields: CreateField[]) =>
+    jsonFetch(`${BASE_URL}/tables`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, fields }),
+    }),
 
-    listTables: (): Promise<string[]> =>
-        ipcRenderer.invoke("list-tables"),
+  listTables: () =>
+    jsonFetch(`${BASE_URL}/tables`),
 
-    getTableSchema: (tableName: string): Promise<any[]> =>
-        ipcRenderer.invoke("get-table-schema", tableName),
+  getTableSchema: (tableName: string) =>
+    jsonFetch(`${BASE_URL}/tables/${tableName}/schema`),
 
-    getRecords: (tableName: string): Promise<any[]> =>
-        ipcRenderer.invoke("get-records", tableName),
+  getRecords: (tableName: string) =>
+    jsonFetch(`${BASE_URL}/tables/${tableName}/records`),
 
-    addRecord: (tableName: string, data: RecordData): Promise<any> =>
-        ipcRenderer.invoke("add-record", { tableName, data }),
+  addRecord: (tableName: string, data: RecordData) =>
+    jsonFetch(`${BASE_URL}/tables/${tableName}/records`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    }),
 
-    sortTable: (tableName: string, fieldName: string, asc: boolean): Promise<boolean> =>
-        ipcRenderer.invoke("sort-table", { tableName, fieldName, asc }),
+  sortTable: (tableName: string, fieldName: string, asc: boolean) =>
+    jsonFetch(`${BASE_URL}/tables/${tableName}/sort`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fieldName, asc }),
+    }),
 
-    filterTable: (
-        tableName: string,
-        fieldName: string,
-        operator: string,
-        value: unknown
-    ): Promise<any[]> =>
-        ipcRenderer.invoke("filter-table", { tableName, fieldName, operator, value }),
+  filterTable: (tableName: string, fieldName: string, operator: string, value: unknown) =>
+    jsonFetch(`${BASE_URL}/tables/${tableName}/filter`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fieldName, operator, value }),
+    }),
 
-    saveDatabase: (): Promise<any> =>
-        ipcRenderer.invoke("save-database"),
+  saveDatabase: () =>
+    jsonFetch(`${BASE_URL}/database/save`, { method: "POST" }),
 
-    loadDatabase: (): Promise<any> =>
-        ipcRenderer.invoke("load-database"),
+  loadDatabase: () =>
+    jsonFetch(`${BASE_URL}/database/load`, { method: "POST" }),
 });
