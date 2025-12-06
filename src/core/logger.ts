@@ -2,7 +2,7 @@ import fs from "fs";
 import path from "path";
 
 export class Logger {
-    private static logFile = path.join(process.cwd(), "sutb.log");
+    private static logFile = path.join(process.cwd(), "sutb-desktop.log");
 
     static info(msg: string) {
         this.write("INFO", msg);
