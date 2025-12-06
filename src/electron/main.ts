@@ -1,4 +1,3 @@
-// src/electron/main.ts
 import { app, BrowserWindow } from "electron";
 import * as path from "path";
 
@@ -13,7 +12,6 @@ function createWindow() {
     },
   });
 
-  // Завантаження UI
   mainWindow.loadFile(path.join(__dirname, "../renderer/index.html"));
 
   mainWindow.on("closed", () => {

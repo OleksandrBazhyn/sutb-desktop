@@ -1,4 +1,3 @@
-// src/electron/preload.ts
 import { contextBridge } from "electron";
 import { RecordData } from "../core/types";
 

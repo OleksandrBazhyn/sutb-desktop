@@ -1,5 +1,3 @@
-// --- renderer.js (повністю оновлений) ---
-
 const tablesDiv = document.getElementById("tables");
 const newTableNameInput = document.getElementById("newTableName");
 const fieldsContainer = document.getElementById("fieldsContainer");
@@ -22,9 +20,6 @@ const sortDirectionSelect = document.getElementById("sortDirection");
 let currentTable = null;
 let currentTableSchema = [];
 
-/* ============================================================
-   ТАБЛИЦІ
-============================================================ */
 async function refreshTables() {
     const tables = await window.api.listTables();
     tablesDiv.innerHTML = "";
@@ -51,9 +46,6 @@ async function selectTable(name) {
     await loadRecords();
 }
 
-/* ============================================================
-   ФОРМА ДОДАВАННЯ ЗАПИСУ
-============================================================ */
 function renderRecordForm() {
     recordForm.innerHTML = "<h4>Додати запис</h4>";
 
@@ -83,7 +75,6 @@ function renderRecordForm() {
     btn.onclick = addRecord;
     recordForm.appendChild(btn);
 
-    // Fix focus issue
     setTimeout(() => {
         document.querySelectorAll("input, select").forEach(el => el.blur());
     }, 30);
@@ -107,9 +98,6 @@ async function addRecord() {
     await loadRecords();
 }
 
-/* ============================================================
-   РЕНДЕР ТАБЛИЦІ
-============================================================ */
 async function loadRecords() {
     const rec = await window.api.getRecords(currentTable);
     renderRecords(rec);
@@ -138,9 +126,6 @@ function renderRecords(records) {
     recordsDiv.innerHTML = html;
 }
 
-/* ============================================================
-   СОРТУВАННЯ
-============================================================ */
 document.getElementById("sortBtn").onclick = async () => {
     const field = sortFieldNameInput.value.trim();
     if (!field) return alert("Вкажіть поле");
@@ -151,9 +136,6 @@ document.getElementById("sortBtn").onclick = async () => {
     loadRecords();
 };
 
-/* ============================================================
-   ФІЛЬТРАЦІЯ
-============================================================ */
 document.getElementById("filterBtn").onclick = async () => {
     const field = filterFieldNameInput.value.trim();
     if (!field) return alert("Поле необхідне");
@@ -167,9 +149,6 @@ document.getElementById("filterBtn").onclick = async () => {
 
 document.getElementById("resetFilterBtn").onclick = () => loadRecords();
 
-/* ============================================================
-   SAVE / LOAD
-============================================================ */
 document.getElementById("saveDbBtn").onclick = async () => {
     const r = await window.api.saveDatabase();
     if (r.success) alert("Збережено у файл: " + r.file);
@@ -183,9 +162,6 @@ document.getElementById("loadDbBtn").onclick = async () => {
     }
 };
 
-/* ============================================================
-   СТВОРЕННЯ ПОЛЯ ТАБЛИЦІ
-============================================================ */
 addFieldBtn.onclick = () => {
     const div = document.createElement("div");
     div.className = "field-row";
@@ -221,9 +197,6 @@ addFieldBtn.onclick = () => {
     fieldsContainer.appendChild(div);
 };
 
-/* ============================================================
-   СТВОРИТИ ТАБЛИЦЮ
-============================================================ */
 createDynamicTableBtn.onclick = async () => {
     const name = newTableNameInput.value.trim();
     if (!name) return alert("Назва таблиці обов'язкова.");
