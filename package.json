@@ -4,10 +4,10 @@
   "main": "dist/src/electron/main.js",
   "scripts": {
     "build": "tsc && npm run copy-static",
-    "copy-static": "copyfiles src/renderer/**/* dist",
+    "copy-static": "copyfiles -u 1 src/renderer/**/* dist/renderer",
     "lint": "eslint \"src/**/*.{ts,js}\"",
     "test": "jest",
-    "start": "npm run build && electron dist/src/electron/main.js"
+    "start": "npm run build && electron dist/electron/main.js"
   },
   "keywords": [],
   "author": "",
